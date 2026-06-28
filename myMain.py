@@ -177,4 +177,4 @@ if __name__ == '__main__':
    
     alg = 'PPO'
     model_to_load = 'PPO_agent_2026-06-27_11-08/PPO_agent_2026-06-27_11-08'
-    main(render=True, train=True, disturbances = True, plot = True, test = False,alg = alg, model_to_load = model_to_load)
+    main(render=False, train=True, disturbances = True, plot = True, test = False,alg = alg, model_to_load = model_to_load)

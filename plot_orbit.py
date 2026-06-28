@@ -104,7 +104,7 @@ class OrbitTransferPlotter:
 
         if self.debris_seq is not None:
 
-            offset = 571
+            offset = 572
 
         def update(frame):
 
@@ -120,7 +120,6 @@ class OrbitTransferPlotter:
                     
                     debris_point.set_visible(True)
                     idx = frame-offset
-                    print(frame)
                     a,e,i,raan,argp,nu = self.debris_seq[idx]
                     r = self.kepler_to_cartesian(a,e,i,raan,argp,nu)
 
