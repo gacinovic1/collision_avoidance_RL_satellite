@@ -565,8 +565,8 @@ class CollisionAvoidanceEnv(gym.Env):
             self.primary_keplerian_propagator.resetInitialState(self.primary_current_state)
             self.secondary_propagator.resetInitialState(self.secondary_initial_state)
             
-            self.primary_sat_states = self.propag_utils.propagate_sc_states(propagator=self.primary_keplerian_propagator, initial_state_for_reset=self.primary_current_state, time_discretisation=self.absolute_time_discretisation_secondary, UTC=UTC)
-            self.secondary_sat_states = self.propag_utils.propagate_sc_states(propagator=self.secondary_propagator, initial_state_for_reset=self.secondary_initial_state, time_discretisation=self.absolute_time_discretisation_secondary, UTC=UTC)
+            self.primary_sat_states, _ = self.propag_utils.propagate_sc_states(propagator=self.primary_keplerian_propagator, initial_state_for_reset=self.primary_current_state, time_discretisation=self.absolute_time_discretisation_secondary, UTC=UTC)
+            self.secondary_sat_states, self.secondary_kepl_states = self.propag_utils.propagate_sc_states(propagator=self.secondary_propagator, initial_state_for_reset=self.secondary_initial_state, time_discretisation=self.absolute_time_discretisation_secondary, UTC=UTC)
             
             if len(self.secondary_sat_states) > len(self.primary_sat_states):
                 self.secondary_sat_states = self.secondary_sat_states[-len(self.primary_sat_states):]
@@ -582,6 +582,11 @@ class CollisionAvoidanceEnv(gym.Env):
         self.fuel_used_perc_at_step.append(mass_before_action_perc - mass_after_action_perc) 
         self.primary_current_kepl = copy.deepcopy(self.propag_utils.get_kepl_elem_from_state(self.primary_current_state))
         self.secondary_current_kepl = copy.deepcopy(self.propag_utils.get_kepl_elem_from_state(self.secondary_initial_state))
+        
+        current_absolute_time = self.time_discretisation_primary[self.time_step_idx]
+        if current_absolute_time in self.time_discretisation_secondary:
+            self.discretisation_count_secondary += 1
+  
         self.min_collision_diff = min(self.collision_diffs)
         self.satellite_mass = self.primary_current_state.getMass()
         self.tca_time_lapse = self.ref_time.offsetFrom(new_time, UTC)
@@ -740,8 +745,8 @@ class CollisionAvoidanceEnv(gym.Env):
         self.secondary_propagator.resetInitialState(self.secondary_initial_state)
 
         # compute the spacecraft's states at the times of collision
-        self.primary_sat_states = self.propag_utils.propagate_sc_states(propagator=self.primary_keplerian_propagator, initial_state_for_reset=primary_collision_state, time_discretisation=self.absolute_time_discretisation_secondary, UTC=UTC)
-        self.secondary_sat_states = self.propag_utils.propagate_sc_states(propagator=self.secondary_propagator, initial_state_for_reset=self.secondary_initial_state, time_discretisation=self.absolute_time_discretisation_secondary, UTC=UTC)
+        self.primary_sat_states, _ = self.propag_utils.propagate_sc_states(propagator=self.primary_keplerian_propagator, initial_state_for_reset=primary_collision_state, time_discretisation=self.absolute_time_discretisation_secondary, UTC=UTC)
+        self.secondary_sat_states, _ = self.propag_utils.propagate_sc_states(propagator=self.secondary_propagator, initial_state_for_reset=self.secondary_initial_state, time_discretisation=self.absolute_time_discretisation_secondary, UTC=UTC)
                                                                
         # compute the deltas of the states at the times of collision
         self.collision_diffs = self.propag_utils.get_pv_diff_between_sequences_of_states(primary_sc_states=self.primary_sat_states,secondary_sc_states=self.secondary_sat_states)
@@ -811,7 +816,7 @@ class CollisionAvoidanceEnv(gym.Env):
         if self.rendering is True:
             
             sat_seq = np.array(self.hist_primary_states)
-            debris_seq = self.hist_secondary_pv
+            debris_seq = self.secondary_kepl_states
             dt_minutes = int(self.PROPAGATION_TIME_STEP/ 60.0)
             plotter = plot_orbit.OrbitTransferPlotter(sat_kepler_seq= sat_seq, debris_kepler_seq=debris_seq, dt_minutes=dt_minutes)
             plotter.animate("Episode "+str(self.episode_idx)+".mp4")
